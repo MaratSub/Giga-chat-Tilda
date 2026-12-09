@@ -1,0 +1,148 @@
+
+<div id="chat">
+  <div id="messages">
+    <div class="message bot">Здравствуйте! Чем могу помочь?</div>
+  </div>
+
+  <form id="chat-form">
+    <input id="chat-input" type="text" placeholder="Введите сообщение..." autocomplete="off" required>
+    <button type="submit">Отправить</button>
+  </form>
+</div>
+
+<style>
+  #chat {
+    max-width: 600px;
+    margin: 0 auto;
+    font-family: Arial, sans-serif;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  #messages {
+    height: 400px;
+    padding: 15px;
+    overflow-y: auto;
+    background: #fff;
+  }
+
+  .message {
+    max-width: 80%;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  .bot {
+    background: #f1f1f1;
+    color: #222;
+  }
+
+  .user {
+    background: #222;
+    color: #fff;
+    margin-left: auto;
+  }
+
+  #chat-form {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #ddd;
+  }
+
+  #chat-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 14px;
+  }
+
+  #chat-form button {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 5px;
+    background: #222;
+    color: #fff;
+    cursor: pointer;
+  }
+
+  #chat-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+</style>
+
+<script>
+  //URL Yandex Cloud Function
+  const FUNCTION_URL = "https://functions.yandexcloud.net/ВАШ_ID";
+
+  const messages = document.getElementById("messages");
+  const form = document.getElementById("chat-form");
+  const input = document.getElementById("chat-input");
+  const button = form.querySelector("button");
+
+  let history = [];
+
+  function addMessage(text, type) {
+    const message = document.createElement("div");
+    message.className = "message " + type;
+    message.textContent = text;
+    messages.appendChild(message);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const text = input.value.trim();
+    if (!text || button.disabled) return;
+
+    addMessage(text, "user");
+    history.push({ role: "user", content: text });
+
+    input.value = "";
+    button.disabled = true;
+
+    try {
+      const response = await fetch(FUNCTION_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messages: history
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Ошибка сервера");
+      }
+
+      const answer = data.choices?.[0]?.message?.content;
+
+      if (!answer) {
+        throw new Error("Пустой ответ от сервера");
+      }
+
+      history.push({ role: "assistant", content: answer });
+      addMessage(answer, "bot");
+
+    } catch (error) {
+      addMessage("Ошибка: " + error.message, "bot");
+      history.pop();
+    }
+
+    button.disabled = false;
+    input.focus();
+  });
+</script>
