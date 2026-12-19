@@ -19,7 +19,7 @@
 
 В форме создания приложения BotHost поле Bot Token обязательно для выбранной платформы Telegram. Создайте отдельного бота через `@BotFather` и вставьте выданный им настоящий токен.
 
-Этот проект не является Telegram-ботом: `server.js` не вызывает Telegram Bot API и не использует `BOT_TOKEN`. Токен нужен здесь для формы BotHost, а не для работы чата Tilda. Случайная строка вместо токена не является документированным вариантом.
+Этот проект не является Telegram-ботом: `server.js` не вызывает Telegram Bot API и не использует `BOT_TOKEN`. Токен нужен здесь для формы BotHost, а не для работы чата Tilda. TOKEN лишь формальность для работы чата.
 
 ## 2. Создание приложения в BotHost
 
@@ -27,15 +27,13 @@
 
 | Поле | Значение |
 |---|---|
-| Название бота | `GigaChat Tilda Backend` |
+| Название бота | `Example` |
 | Платформа | Telegram |
 | Язык разработки | Node.js |
 | Образ Node.js | `node:22 Alpine` |
 | Bot Token | Настоящий токен отдельного бота от `@BotFather` |
 | Git URL | `https://github.com/MaratSub/Giga-chat-Tilda.git` |
 | Ветка | `main` |
-
-**Важно перед подключением Git:** выбранная ветка `main` должна уже содержать файлы из этого комплекта (`index.js`, `server.js`, `package.json`, `tilda-chat.html` и обновлённый `README.md`). Не запускайте старую версию репозитория без замены файлов: прежний `index.js` был обработчиком Yandex Cloud Function. Если пока не хотите обновлять GitHub, BotHost также позволяет загрузить проект из ZIP-архива — используйте архив, в котором файлы лежат прямо в корне.
 
 В блоке дополнительных настроек:
 
@@ -141,22 +139,3 @@ https://YOUR-BOTHOST-DOMAIN/health
 
 Backend передаёт в GigaChat до 10 последних сообщений с ролями `user` и `assistant`. Максимальная длина одного сообщения — 4000 символов.
 
-## Безопасность и ограничения
-
-- `GIGACHAT_AUTH_KEY` хранится только в переменных окружения BotHost, не в HTML и не в Git.
-- HTML содержит только публичный адрес backend.
-- CORS разрешает браузерные запросы только с origin из `ALLOWED_ORIGINS`. CORS не является аутентификацией и не блокирует прямые серверные запросы к API.
-- В этой версии нет глобального rate limit или пользовательской авторизации. Для публичного проекта такие ограничения следует добавлять отдельно.
-- BotHost автоматически скрывает значения переменных окружения в логах, но не публикуйте секреты в коде или репозитории.
-
-## Документация
-
-- BotHost — [Быстрый старт](https://bothost.ru/docs/getting-started)
-- BotHost — [Переменные окружения](https://bothost.ru/docs/environment-variables)
-- BotHost — [Работа с доменами и портами](https://bothost.ru/docs/domains-and-ports)
-- BotHost — [Веб-приложения и домены](https://bothost.ru/docs/web-apps-domains)
-- BotHost — [Главный файл (точка входа)](https://bothost.ru/docs/main-file-entrypoint)
-- BotHost — [Сертификаты Минцифры](https://bothost.ru/blog/post/sertifikaty-mincifry-max)
-- GigaChat — [Авторизация](https://developers.sber.ru/docs/ru/gigachat/api/reference/rest/gigachat-api)
-- GigaChat — [Использование сертификатов Минцифры](https://developers.sber.ru/docs/ru/gigachat/certificates)
-- GigaChat — [Выбор модели](https://developers.sber.ru/docs/ru/gigachat/guides/selecting-a-model)
