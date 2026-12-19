@@ -1,0 +1,193 @@
+<div id="giga-chat-widget">
+  <div class="gc-messages" id="gc-messages" aria-live="polite">
+    <div class="gc-message gc-message--bot">Здравствуйте! Чем могу помочь?</div>
+  </div>
+
+  <form class="gc-form" id="gc-form">
+    <input
+      class="gc-input"
+      id="gc-input"
+      type="text"
+      maxlength="4000"
+      placeholder="Введите сообщение..."
+      autocomplete="off"
+      required
+    >
+    <button class="gc-send" id="gc-send" type="submit">Отправить</button>
+  </form>
+</div>
+
+<style>
+  #giga-chat-widget {
+    width: 100%;
+    max-width: 600px;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #222222;
+    font-family: Arial, sans-serif;
+  }
+
+  #giga-chat-widget .gc-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 400px;
+    overflow-y: auto;
+    padding: 15px;
+    box-sizing: border-box;
+    background: #ffffff;
+  }
+
+  #giga-chat-widget .gc-message {
+    max-width: 80%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+
+  #giga-chat-widget .gc-message--bot {
+    align-self: flex-start;
+    background: #f1f1f1;
+    color: #222222;
+  }
+
+  #giga-chat-widget .gc-message--user {
+    align-self: flex-end;
+    background: #222222;
+    color: #ffffff;
+  }
+
+  #giga-chat-widget .gc-form {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    border-top: 1px solid #dddddd;
+  }
+
+  #giga-chat-widget .gc-input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid #dddddd;
+    border-radius: 5px;
+    font-size: 14px;
+  }
+
+  #giga-chat-widget .gc-send {
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 5px;
+    background: #222222;
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+  #giga-chat-widget .gc-send:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 480px) {
+    #giga-chat-widget .gc-messages {
+      height: 360px;
+    }
+
+    #giga-chat-widget .gc-form {
+      gap: 6px;
+      padding: 8px;
+    }
+
+    #giga-chat-widget .gc-send {
+      padding: 10px;
+    }
+  }
+</style>
+
+<script>
+  (() => {
+    // Replace this with the BotHost HTTPS domain and keep the /chat path.
+    const BACKEND_URL = 'https://YOUR-BOTHOST-DOMAIN/chat';
+
+    const messagesElement = document.getElementById('gc-messages');
+    const form = document.getElementById('gc-form');
+    const input = document.getElementById('gc-input');
+    const sendButton = document.getElementById('gc-send');
+
+    if (!messagesElement || !form || !input || !sendButton) return;
+
+    let history = [];
+
+    function addMessage(text, type) {
+      const message = document.createElement('div');
+      message.className = `gc-message gc-message--${type}`;
+      message.textContent = text;
+      messagesElement.appendChild(message);
+      messagesElement.scrollTop = messagesElement.scrollHeight;
+    }
+
+    async function readResponse(response) {
+      const responseText = await response.text();
+      let data;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        throw new Error(`Сервер вернул некорректный ответ (HTTP ${response.status})`);
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || `Ошибка сервера (HTTP ${response.status})`);
+      }
+
+      return data;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      const text = input.value.trim();
+      if (!text || sendButton.disabled) return;
+
+      addMessage(text, 'user');
+      history.push({ role: 'user', content: text });
+      history = history.slice(-10);
+
+      input.value = '';
+      sendButton.disabled = true;
+      sendButton.textContent = 'Отправка...';
+
+      try {
+        const response = await fetch(BACKEND_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messages: history })
+        });
+
+        const data = await readResponse(response);
+        const answer = data.choices?.[0]?.message?.content;
+
+        if (typeof answer !== 'string' || !answer.trim()) {
+          throw new Error('GigaChat вернул пустой ответ');
+        }
+
+        history.push({ role: 'assistant', content: answer });
+        history = history.slice(-10);
+        addMessage(answer, 'bot');
+      } catch (error) {
+        // Do not keep a user message that the backend failed to process.
+        history.pop();
+        addMessage(`Ошибка: ${error.message}`, 'bot');
+      } finally {
+        sendButton.disabled = false;
+        sendButton.textContent = 'Отправить';
+        input.focus();
+      }
+    });
+  })();
+</script>

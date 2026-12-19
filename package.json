@@ -1,0 +1,13 @@
+{
+  "name": "gigachat-tilda-bothost",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GigaChat HTTP backend for a Tilda website hosted on BotHost",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
